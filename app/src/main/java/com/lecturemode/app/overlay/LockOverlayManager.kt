@@ -3,6 +3,7 @@ package com.lecturemode.app.overlay
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -12,11 +13,15 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.annotation.RequiresApi
@@ -28,13 +33,11 @@ import com.lecturemode.app.util.LectureLogger
  * Управляет полноэкранным защитным слоем TYPE_ACCESSIBILITY_OVERLAY
  * (с автоматическим резервным переключением на TYPE_APPLICATION_OVERLAY при наличии разрешения).
  *
- * Полная совместимость с Android 10 / Android 11 / Android 12–15 (API 29–35):
- * - Перехват всех касаний пользователя поверх любых приложений;
- * - Тонкая цветная рамка 3dp по краям экрана и компактная тёмная капсула сверху
- *   с безопасным отступом от строки состояния и выреза камеры;
- * - Скрытый аварийный сброс по непрерывному удержанию (3 секунды) капсулы таймера;
- * - Отслеживание фактического WindowManager и типа окна, чтобы поворот экрана и снятие
- *   оверлея работали без BadTokenException на Android 11 и OEM-прошивках.
+ * Полная совместимость с Android 10–15 (API 29–35):
+ * - Мгновенный перехват 100% касаний, свайпов, мультитача и системных клавиш (Back / Recents / Menu);
+ * - Полноэкранный иммерсивный режим (скрытие панели навигации и строки состояния);
+ * - Блокировка боковых жестов «Назад» через setSystemGestureExclusionRects;
+ * - Скрытый аварийный сброс по непрерывному удержанию (3 секунды) верхней капсулы.
  */
 class LockOverlayManager(
     private val context: Context,
@@ -49,6 +52,7 @@ class LockOverlayManager(
 
     private var activeWindowManager: WindowManager? = null
     private var activeWindowType: Int = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+    private var activeFocusable: Boolean = true
 
     private var overlayView: View? = null
     private var tvStatus: TextView? = null
@@ -87,9 +91,7 @@ class LockOverlayManager(
     }
 
     /**
-     * Показывает полноэкранный защитный оверлей поверх экрана.
-     * Сначала пробует TYPE_ACCESSIBILITY_OVERLAY (не требует SYSTEM_ALERT_WINDOW),
-     * а при отказе OEM-прошивки использует TYPE_APPLICATION_OVERLAY через applicationContext.
+     * Показывает полноэкранный защитный оверлей, полностью блокирующий касания и системные кнопки.
      */
     @SuppressLint("InflateParams", "ClickableViewAccessibility")
     fun show(initialRemainingSeconds: Long): Boolean {
@@ -99,41 +101,42 @@ class LockOverlayManager(
         }
 
         return try {
-            // Оборачиваем контекст темой приложения для стабильной инфляции на Android 10–15
             val themedContext = ContextThemeWrapper(context, R.style.Theme_LectureMode)
             val inflater = LayoutInflater.from(themedContext)
-            val rootView = inflater.inflate(R.layout.overlay_lecture_lock, null)
+            val contentView = inflater.inflate(R.layout.overlay_lecture_lock, null)
 
-            tvStatus = rootView.findViewById(R.id.tvOverlayStatus)
-            tvCountdown = rootView.findViewById(R.id.tvOverlayCountdown)
-            pbEmergencyHold = rootView.findViewById(R.id.pbEmergencyHold)
+            tvStatus = contentView.findViewById(R.id.tvOverlayStatus)
+            tvCountdown = contentView.findViewById(R.id.tvOverlayCountdown)
+            pbEmergencyHold = contentView.findViewById(R.id.pbEmergencyHold)
 
-            // Корневой слой перехватывает и поглощает все касания пользователя по экрану
-            rootView.setOnTouchListener { _, event ->
-                if (event.action == MotionEvent.ACTION_DOWN) {
-                    LectureLogger.d(
-                        COMPONENT,
-                        "Перехвачено касание на защитном оверлее (x=${event.rawX.toInt()}, y=${event.rawY.toInt()})"
-                    )
-                }
-                true
-            }
-
-            // Капсула таймера: позиционируем ниже строки состояния и вешаем удержание 3 сек
-            val capsuleView: View = rootView.findViewById(R.id.overlayTimerCapsule)
+            val capsuleView: View = contentView.findViewById(R.id.overlayTimerCapsule)
             applySafeTopMargin(capsuleView)
-            capsuleView.setOnTouchListener { _, event ->
-                handleCapsuleTouch(event)
-                true
+
+            // Обёртка-блокировщик поглощает все касания (кроме скрытого 3-сек удержания капсулы)
+            // и все аппаратные/навигационные клавиши (Back, Recents, Menu и т.д.).
+            val blockerContainer = TouchAndKeyBlockerLayout(
+                context = themedContext,
+                capsuleView = capsuleView,
+                onCapsuleTouch = { event -> handleCapsuleTouch(event) }
+            ).apply {
+                addView(
+                    contentView,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                )
             }
 
-            attachOverlayView(rootView)
-            overlayView = rootView
+            attachOverlayView(blockerContainer)
+            overlayView = blockerContainer
+            applyImmersiveFullscreen(blockerContainer)
+            blockerContainer.requestFocus()
 
             updateCountdown(initialRemainingSeconds)
             LectureLogger.i(
                 COMPONENT,
-                "Защитный оверлей успешно отображён (type=$activeWindowType, sdk=${Build.VERSION.SDK_INT})."
+                "Защитный оверлей отображён (type=$activeWindowType, focusable=$activeFocusable, sdk=${Build.VERSION.SDK_INT})."
             )
             true
         } catch (e: Exception) {
@@ -144,15 +147,38 @@ class LockOverlayManager(
     }
 
     /**
-     * Прикрепляет View к WindowManager с безопасным fallback для Android 10/11 и OEM-прошивок.
+     * Прикрепляет View к WindowManager с многоуровневым fallback для Android 10–15 и OEM-прошивок:
+     * 1) TYPE_ACCESSIBILITY_OVERLAY (focusable — блокирует касания, Back и системные кнопки);
+     * 2) TYPE_ACCESSIBILITY_OVERLAY (FLAG_NOT_FOCUSABLE — если прошивка запрещает focusable overlay);
+     * 3) TYPE_APPLICATION_OVERLAY через applicationContext (если есть разрешение SYSTEM_ALERT_WINDOW).
      */
     private fun attachOverlayView(rootView: View) {
         val primaryType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-        val primaryParams = buildOverlayLayoutParams(primaryType)
         try {
-            accessibilityWindowManager.addView(rootView, primaryParams)
+            accessibilityWindowManager.addView(
+                rootView,
+                buildOverlayLayoutParams(primaryType, focusable = true)
+            )
             activeWindowManager = accessibilityWindowManager
             activeWindowType = primaryType
+            activeFocusable = true
+            return
+        } catch (focusableError: Exception) {
+            LectureLogger.w(
+                COMPONENT,
+                "Focusable TYPE_ACCESSIBILITY_OVERLAY отклонён (${focusableError.message}), пробуем без фокуса."
+            )
+        }
+
+        try {
+            accessibilityWindowManager.addView(
+                rootView,
+                buildOverlayLayoutParams(primaryType, focusable = false)
+            )
+            activeWindowManager = accessibilityWindowManager
+            activeWindowType = primaryType
+            activeFocusable = false
+            return
         } catch (primaryError: Exception) {
             val canDrawOverlays = try {
                 Settings.canDrawOverlays(context)
@@ -165,11 +191,13 @@ class LockOverlayManager(
                     "TYPE_ACCESSIBILITY_OVERLAY отклонён (${primaryError.message}), используем TYPE_APPLICATION_OVERLAY."
                 )
                 val fallbackType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                val fallbackParams = buildOverlayLayoutParams(fallbackType)
-                // Для TYPE_APPLICATION_OVERLAY на Android 11 используем applicationContext WindowManager
-                appWindowManager.addView(rootView, fallbackParams)
+                appWindowManager.addView(
+                    rootView,
+                    buildOverlayLayoutParams(fallbackType, focusable = true)
+                )
                 activeWindowManager = appWindowManager
                 activeWindowType = fallbackType
+                activeFocusable = true
             } else {
                 throw primaryError
             }
@@ -188,7 +216,7 @@ class LockOverlayManager(
     }
 
     /**
-     * Переключает капсулу в состояние поиска и автозапуска лекции (оверлей остаётся активным).
+     * Переключает капсулу в состояние поиска и автозапуска (оверлей остаётся активным).
      */
     fun showSearchingState() {
         mainHandler.post {
@@ -198,7 +226,7 @@ class LockOverlayManager(
     }
 
     /**
-     * Переключает капсулу в состояние активного воспроизведения лекции под защитой.
+     * Переключает капсулу в состояние активного воспроизведения под защитой.
      */
     fun showPlayingState() {
         mainHandler.post {
@@ -208,7 +236,7 @@ class LockOverlayManager(
     }
 
     /**
-     * Обновляет геометрию оверлея при повороте экрана с сохранением исходного windowType.
+     * Обновляет геометрию оверлея при повороте экрана с сохранением исходного windowType и focusable.
      */
     fun onConfigurationChanged() {
         mainHandler.post {
@@ -216,11 +244,23 @@ class LockOverlayManager(
             val wm = activeWindowManager ?: return@post
             try {
                 view.findViewById<View>(R.id.overlayTimerCapsule)?.let { applySafeTopMargin(it) }
-                wm.updateViewLayout(view, buildOverlayLayoutParams(activeWindowType))
+                wm.updateViewLayout(view, buildOverlayLayoutParams(activeWindowType, activeFocusable))
+                applyImmersiveFullscreen(view)
                 LectureLogger.d(COMPONENT, "Параметры оверлея обновлены после смены ориентации.")
             } catch (e: Exception) {
                 LectureLogger.w(COMPONENT, "Не удалось обновить layout оверлея: ${e.message}")
             }
+        }
+    }
+
+    /**
+     * Повторно применяет иммерсивный режим (скрывает системные панели после попытки свайпа).
+     */
+    fun reinforceLock() {
+        mainHandler.post {
+            val view = overlayView ?: return@post
+            applyImmersiveFullscreen(view)
+            view.requestFocus()
         }
     }
 
@@ -260,7 +300,7 @@ class LockOverlayManager(
                 pbEmergencyHold?.visibility = View.VISIBLE
                 mainHandler.removeCallbacks(holdProgressRunnable)
                 mainHandler.postDelayed(holdProgressRunnable, HOLD_UPDATE_INTERVAL_MS)
-                LectureLogger.d(COMPONENT, "Начато удержание капсулы таймера для аварийного сброса.")
+                LectureLogger.d(COMPONENT, "Начато удержание капсулы для аварийного сброса.")
             }
 
             MotionEvent.ACTION_UP,
@@ -301,12 +341,42 @@ class LockOverlayManager(
     }
 
     /**
+     * Включает полноэкранный иммерсивный режим (скрывает панель навигации и строку состояния),
+     * чтобы исключить нажатия на системные кнопки «Назад», «Домой» и «Вкладки» (Recents).
+     */
+    @Suppress("DEPRECATION")
+    private fun applyImmersiveFullscreen(view: View) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Api30ImmersiveHelper.hideSystemBars(view)
+            } else {
+                view.systemUiVisibility = (
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    )
+            }
+        } catch (e: Exception) {
+            LectureLogger.d(COMPONENT, "Не удалось применить иммерсивный режим к оверлею: ${e.message}")
+        }
+    }
+
+    /**
      * Формирует LayoutParams для полноэкранного оверлея (совместимо с Android 10–15).
      */
-    private fun buildOverlayLayoutParams(windowType: Int): WindowManager.LayoutParams {
-        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+    @Suppress("DEPRECATION")
+    private fun buildOverlayLayoutParams(windowType: Int, focusable: Boolean): WindowManager.LayoutParams {
+        var flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_FULLSCREEN or
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+
+        if (!focusable) {
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
 
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -325,8 +395,6 @@ class LockOverlayManager(
 
     /**
      * Короткая тактильная вибрация в момент успешного аварийного сброса.
-     * Вызов API 31+ (VibratorManager) изолирован в отдельном объекте для безопасной
-     * верификации байткода на Android 10 и Android 11 (API 29–30).
      */
     private fun triggerHapticFeedback() {
         try {
@@ -352,7 +420,108 @@ class LockOverlayManager(
         activeWindowManager = null
     }
 
-    /** Изолированный хелпер для Android 12+ (API 31+), не загружаемый на Android 10/11 */
+    /**
+     * Полноэкранный контейнер-перехватчик:
+     * - Поглощает 100% касаний, свайпов и мультитача по всему экрану;
+     * - Пропускает только скрытое 3-секундное удержание на верхней капсуле;
+     * - Перехватывает и блокирует все системные и навигационные клавиши (Back / Recents / Menu);
+     * - Подавляет боковые жесты «Назад» через setSystemGestureExclusionRects (Android 10+).
+     */
+    private class TouchAndKeyBlockerLayout(
+        context: Context,
+        private val capsuleView: View,
+        private val onCapsuleTouch: (MotionEvent) -> Unit
+    ) : FrameLayout(context) {
+
+        private val capsuleHitRect = Rect()
+        private var trackingCapsuleGesture = false
+
+        init {
+            isClickable = true
+            isFocusable = true
+            isFocusableInTouchMode = true
+            keepScreenOn = true
+        }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && width > 0 && height > 0) {
+                // Исключаем зоны бокового свайпа «Назад» по краям экрана (до 200dp согласно лимиту Android)
+                val edgeWidth = (48 * resources.displayMetrics.density).toInt()
+                val bandHeight = (200 * resources.displayMetrics.density).toInt().coerceAtMost(height)
+                val topBand = ((height - bandHeight) / 2).coerceAtLeast(0)
+                systemGestureExclusionRects = listOf(
+                    Rect(0, topBand, edgeWidth, topBand + bandHeight),
+                    Rect((width - edgeWidth).coerceAtLeast(0), topBand, width, topBand + bandHeight)
+                )
+            }
+        }
+
+        override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    capsuleView.getGlobalVisibleRect(capsuleHitRect)
+                    val insideCapsule = capsuleHitRect.contains(ev.rawX.toInt(), ev.rawY.toInt())
+                    trackingCapsuleGesture = insideCapsule
+                    if (insideCapsule) {
+                        onCapsuleTouch(ev)
+                    } else {
+                        LectureLogger.d(
+                            COMPONENT,
+                            "Заблокировано касание на оверлее (x=${ev.rawX.toInt()}, y=${ev.rawY.toInt()})"
+                        )
+                    }
+                }
+
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> {
+                    if (trackingCapsuleGesture) {
+                        onCapsuleTouch(ev)
+                        trackingCapsuleGesture = false
+                    }
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    if (trackingCapsuleGesture) {
+                        capsuleView.getGlobalVisibleRect(capsuleHitRect)
+                        if (!capsuleHitRect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+                            // Палец ушёл за пределы капсулы — отменяем аварийное удержание
+                            val cancelEvent = MotionEvent.obtain(ev).apply {
+                                action = MotionEvent.ACTION_CANCEL
+                            }
+                            onCapsuleTouch(cancelEvent)
+                            cancelEvent.recycle()
+                            trackingCapsuleGesture = false
+                        }
+                    }
+                }
+            }
+            // Всегда возвращаем true — ни одно касание не проходит ниже оверлея
+            return true
+        }
+
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            LectureLogger.d(COMPONENT, "Заблокирована клавиша на оверлее: keyCode=${event.keyCode}")
+            return true
+        }
+
+        override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {
+            return true
+        }
+    }
+
+    /** Изолированный хелпер иммерсивного режима для Android 11+ (API 30+) */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private object Api30ImmersiveHelper {
+        fun hideSystemBars(view: View) {
+            val controller = view.windowInsetsController ?: return
+            controller.systemBarsBehavior =
+                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        }
+    }
+
+    /** Изолированный хелпер вибрации для Android 12+ (API 31+), не загружаемый на Android 10/11 */
     @RequiresApi(Build.VERSION_CODES.S)
     private object Api31VibratorHelper {
         fun vibrate(context: Context, durationMs: Long) {

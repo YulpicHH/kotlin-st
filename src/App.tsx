@@ -177,13 +177,13 @@ export default function App() {
         appendLog(
           'I',
           'MainActivity',
-          'Служба выключена — показан Toast «Включите службу в списке» и открыт экран Settings.ACTION_ACCESSIBILITY_SETTINGS.',
+          'Служба выключена — показан Toast «Включите службу в списке» и открыт экран настроек с автозакрытием.',
         );
       } else {
         appendLog(
           'I',
           'LockOverlay',
-          `Защитный оверлей TYPE_ACCESSIBILITY_OVERLAY отображён. Старт таймера на ${next.remainingSeconds} сек.`,
+          `Экран мгновенно заблокирован (касания, вкладки/Recents и клавиши отключены). Настройки телефона закрыты. Таймер: ${next.remainingSeconds} сек.`,
         );
       }
       return next;
@@ -199,7 +199,7 @@ export default function App() {
           'I',
           'AccessibilityService',
           wasPending
-            ? 'onServiceConnected(): обнаружен отложенный автозапуск — оверлей и таймер запущены автоматически.'
+            ? 'onServiceConnected(): экран мгновенно заблокирован, настройки телефона закрыты, взаимодействие и вкладки отключены.'
             : 'onServiceConnected(): служба подключена и готова к работе.',
         );
       } else {

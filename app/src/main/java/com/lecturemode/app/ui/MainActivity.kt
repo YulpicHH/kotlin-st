@@ -1,13 +1,21 @@
 package com.lecturemode.app.ui
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,9 +32,11 @@ import kotlinx.coroutines.launch
  * Минималистичный главный экран приложения (XML View + ViewBinding + Material Design 3).
  *
  * Отображает только одну кнопку «Начать проверку».
- * - Если AccessibilityService уже включён — сразу активируется защитный оверлей и таймер;
- * - Если выключен — открываются системные настройки (Settings.ACTION_ACCESSIBILITY_SETTINGS)
- *   с подсказкой «Включите службу в списке» и автоматическим запуском после включения.
+ * - Сразу после нажатия мгновенно блокирует любые касания и нажатия кнопок на экране
+ *   (ещё до асинхронного прикрепления системного оверлея) и включает полноэкранный режим;
+ * - Если AccessibilityService выключен — открывает настройки с флагами FLAG_ACTIVITY_NO_HISTORY
+ *   и FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS, чтобы системные настройки автоматически закрылись
+ *   сразу после включения службы.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -34,6 +44,16 @@ class MainActivity : AppCompatActivity() {
     private val viewModel: MainViewModel by viewModels()
     private var statusMonitor: AccessibilityStatusMonitor? = null
     private var lastShownError: String? = null
+
+    /** Мгновенная локальная блокировка экрана Activity с 0 мс задержкой при старте проверки */
+    private var isLocalScreenLocked: Boolean = false
+
+    private val backBlockerCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            // Кнопка «Назад» полностью заблокирована во время активной проверки
+            LectureLogger.d(COMPONENT, "Заблокирована кнопка Назад в MainActivity.")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,11 +69,12 @@ class MainActivity : AppCompatActivity() {
         }
         bindingOrNull = binding
 
+        onBackPressedDispatcher.addCallback(this, backBlockerCallback)
+
         statusMonitor = AccessibilityStatusMonitor(this) { isEnabled ->
             viewModel.onServiceSettingsStatusChanged(isEnabled)
         }
 
-        // Потребляем запись предыдущего сбоя, если она была сохранена
         LectureModeApp.consumeLastCrashSummary(this)?.let { crashSummary ->
             LectureLogger.w(COMPONENT, "Предыдущий запуск завершился ошибкой: $crashSummary")
         }
@@ -76,11 +97,30 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         val enabled = AccessibilityStatusMonitor.isServiceEnabled(this)
         viewModel.onServiceSettingsStatusChanged(enabled)
+        if (isLocalScreenLocked) {
+            applyActivityImmersiveMode(true)
+        }
     }
 
     override fun onStop() {
         super.onStop()
         statusMonitor?.stopMonitoring()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+        if (isLocalScreenLocked) {
+            // Полностью блокируем любые касания на уровне самой Activity
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+        if (isLocalScreenLocked) {
+            // Полностью блокируем клавиши (Back / Menu / Recents и т.д.)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /**
@@ -90,7 +130,9 @@ class MainActivity : AppCompatActivity() {
         binding.btnStartLectureMode.setOnClickListener {
             when (viewModel.onPrimaryLaunchClicked()) {
                 MainViewModel.LaunchActionResult.STARTED_IMMEDIATELY -> {
-                    LectureLogger.i(COMPONENT, "Запрос немедленного старта отправлен в службу.")
+                    // Мгновенно блокируем экран на 0 мс до прикрепления оверлея службой
+                    setLocalScreenLocked(true)
+                    LectureLogger.i(COMPONENT, "Мгновенная блокировка включена, запрос отправлен в службу.")
                 }
 
                 MainViewModel.LaunchActionResult.OPEN_ACCESSIBILITY_SETTINGS -> {
@@ -101,12 +143,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Отслеживает ошибки состояния и показывает их через Toast без перегрузки интерфейса.
+     * Синхронизирует состояние мгновенной блокировки Activity и отображает ошибки через Toast.
      */
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
+                    setLocalScreenLocked(state.isOverlayActive)
+
                     val error = state.errorMessage
                     if (!error.isNullOrBlank() && error != lastShownError) {
                         lastShownError = error
@@ -120,9 +164,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setLocalScreenLocked(locked: Boolean) {
+        isLocalScreenLocked = locked
+        backBlockerCallback.isEnabled = locked
+        bindingOrNull?.btnStartLectureMode?.isEnabled = !locked
+        applyActivityImmersiveMode(locked)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyActivityImmersiveMode(immersive: Boolean) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Api30ActivityImmersiveHelper.setImmersive(window.insetsController, immersive)
+            } else {
+                window.decorView.systemUiVisibility = if (immersive) {
+                    (
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            or View.SYSTEM_UI_FLAG_FULLSCREEN
+                            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        )
+                } else {
+                    View.SYSTEM_UI_FLAG_VISIBLE
+                }
+            }
+        } catch (e: Exception) {
+            LectureLogger.d(COMPONENT, "Не удалось переключить иммерсивный режим Activity: ${e.message}")
+        }
+    }
+
     /**
      * Показывает подсказку Toast «Включите службу в списке» и открывает системные настройки
-     * специальных возможностей Android (Settings.ACTION_ACCESSIBILITY_SETTINGS).
+     * с флагами автозакрытия (NO_HISTORY + EXCLUDE_FROM_RECENTS), чтобы после включения службы
+     * настройки автоматически закрылись и исчезли из списка вкладок.
      */
     private fun openAccessibilitySettingsWithHint() {
         Toast.makeText(
@@ -133,10 +209,14 @@ class MainActivity : AppCompatActivity() {
 
         try {
             val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_NO_HISTORY or
+                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                )
             }
             startActivity(intent)
-            LectureLogger.i(COMPONENT, "Открыт экран Settings.ACTION_ACCESSIBILITY_SETTINGS.")
+            LectureLogger.i(COMPONENT, "Открыт экран Settings.ACTION_ACCESSIBILITY_SETTINGS (auto-close flags).")
         } catch (e: Exception) {
             LectureLogger.e(COMPONENT, "Не удалось открыть настройки Accessibility", e)
             LectureStateRepository.reportError(getString(R.string.error_open_settings_failed))
@@ -164,6 +244,20 @@ class MainActivity : AppCompatActivity() {
         container.addView(details)
         scroll.addView(container)
         setContentView(scroll)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private object Api30ActivityImmersiveHelper {
+        fun setImmersive(controller: WindowInsetsController?, immersive: Boolean) {
+            if (controller == null) return
+            if (immersive) {
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+            } else {
+                controller.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+            }
+        }
     }
 
     companion object {

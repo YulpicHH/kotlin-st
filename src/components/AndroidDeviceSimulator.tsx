@@ -117,7 +117,7 @@ export const AndroidDeviceSimulator: React.FC<AndroidDeviceSimulatorProps> = ({
 
         {/* Main Screen Container */}
         <div
-          className={`relative h-[calc(100%-34px)] overflow-y-auto ${
+          className={`relative h-[calc(100%-70px)] overflow-y-auto ${
             landscape ? 'px-6 py-3' : 'px-6 py-4'
           }`}
         >
@@ -254,6 +254,18 @@ export const AndroidDeviceSimulator: React.FC<AndroidDeviceSimulatorProps> = ({
               )}
             </div>
           )}
+        </div>
+
+        {/* Android System Navigation Bar (hidden in immersive mode while locked) */}
+        <div
+          aria-hidden="true"
+          className={`h-9 px-12 flex items-center justify-between transition-opacity duration-200 ${
+            overlayVisible ? 'opacity-0 pointer-events-none' : 'opacity-60'
+          }`}
+        >
+          <span className="w-3 h-3 border-l-2 border-b-2 border-current rotate-45" />
+          <span className="w-3.5 h-3.5 rounded-full border-2 border-current" />
+          <span className="w-3 h-3 rounded-[2px] border-2 border-current" />
         </div>
 
         {/* FULL-SCREEN TYPE_ACCESSIBILITY_OVERLAY (3dp colored border + top dark timer capsule) */}
