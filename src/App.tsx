@@ -11,7 +11,6 @@ import { AndroidDeviceSimulator } from './components/AndroidDeviceSimulator';
 import { ProjectExplorer } from './components/ProjectExplorer';
 import { GuideView } from './components/GuideView';
 import {
-  DurationPreset,
   LogEntry,
   SIMULATED_YOUTUBE_FEED,
   SimulatorState,
@@ -27,8 +26,6 @@ import {
 
 type WorkspaceTab = 'simulator' | 'code' | 'guide';
 
-const STORAGE_KEY_PRESET = 'lecture_mode_sim_preset';
-const STORAGE_KEY_KEYWORD = 'lecture_mode_sim_keyword';
 const STORAGE_KEY_THEME = 'lecture_mode_sim_dark';
 
 function formatLogTime(): string {
@@ -50,26 +47,17 @@ export default function App() {
   const [landscape, setLandscape] = useState(false);
   const [fastMode, setFastMode] = useState(false);
 
-  const [simState, setSimState] = useState<SimulatorState>(() => {
-    try {
-      const savedPreset =
-        localStorage.getItem(STORAGE_KEY_PRESET) === 'FIVE_MINUTES'
-          ? 'FIVE_MINUTES'
-          : 'TEN_SECONDS';
-      const savedKeyword = localStorage.getItem(STORAGE_KEY_KEYWORD) ?? '';
-      return createInitialSimulatorState(savedPreset, savedKeyword);
-    } catch {
-      return createInitialSimulatorState();
-    }
-  });
+  const [simState, setSimState] = useState<SimulatorState>(() =>
+    createInitialSimulatorState('TEN_SECONDS', ''),
+  );
 
   const [logs, setLogs] = useState<LogEntry[]>([
     {
       id: 1,
       time: formatLogTime(),
       level: 'I',
-      component: 'LectureModeApp',
-      message: 'Приложение «Режим лекции» запущено (API 35, minSdk 29).',
+      component: 'App',
+      message: 'Приложение «Проверка» запущено (API 29–35).',
     },
     {
       id: 2,
@@ -105,16 +93,6 @@ export default function App() {
       // ignore storage errors
     }
   }, [isDark]);
-
-  // Persist user settings (duration preset & keyword)
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_PRESET, simState.durationPreset);
-      localStorage.setItem(STORAGE_KEY_KEYWORD, simState.keyword);
-    } catch {
-      // ignore storage errors
-    }
-  }, [simState.durationPreset, simState.keyword]);
 
   // Auto-hide Android Toast after 2.8 seconds
   useEffect(() => {
@@ -170,41 +148,27 @@ export default function App() {
             phase: 'PLAYING_LOCKED',
             activeLectureId: match.node.id,
             matchedToken: match.matchedToken,
-            toastMessage: 'Лекция запущена автоматически.',
+            toastMessage: 'Проверка выполнена.',
           };
         }
 
         appendLog(
           'E',
           'AccessibilityService',
-          'Элемент лекции не найден за 10 попыток. Блокировка снята автоматически.',
+          'Целевой элемент не найден за 10 попыток. Проверка остановлена.',
         );
         return {
           ...prev,
           phase: 'ERROR',
           screen: 'MAIN_ACTIVITY',
-          errorMessage:
-            'Не удалось найти элемент по запросу или кнопку воспроизведения. Блокировка снята.',
-          toastMessage: 'Элемент не найден. Блокировка снята.',
+          errorMessage: 'Не удалось завершить действие.',
+          toastMessage: 'Не удалось завершить действие.',
         };
       });
     }, 1300);
 
     return () => window.clearTimeout(timer);
   }, [simState.phase, appendLog]);
-
-  const onSelectDuration = (preset: DurationPreset) => {
-    setSimState((prev) => ({ ...prev, durationPreset: preset }));
-    appendLog(
-      'D',
-      'StateRepo',
-      `Сохранена длительность таймера: ${preset === 'TEN_SECONDS' ? '10 сек (Тест)' : '5 минут'}.`,
-    );
-  };
-
-  const onKeywordChange = (keyword: string) => {
-    setSimState((prev) => ({ ...prev, keyword }));
-  };
 
   const onPrimaryLaunch = () => {
     setSimState((prev) => {
@@ -245,20 +209,11 @@ export default function App() {
     });
   };
 
-  const onStopSession = (reason: string) => {
-    setSimState((prev) => ({
-      ...handleStopSession(prev),
-      screen: 'MAIN_ACTIVITY',
-      toastMessage: 'Режим лекции остановлен.',
-    }));
-    appendLog('I', 'AccessibilityService', `Остановка режима: ${reason}`);
-  };
-
   const onEmergencyReset = () => {
     setSimState((prev) => ({
       ...handleStopSession(prev),
       screen: 'MAIN_ACTIVITY',
-      toastMessage: 'Аварийный сброс выполнен. Блокировка снята.',
+      toastMessage: 'Проверка остановлена.',
     }));
     appendLog(
       'W',
@@ -284,14 +239,13 @@ export default function App() {
       ...handleStopSession(prev),
       phase: 'ERROR',
       screen: 'MAIN_ACTIVITY',
-      errorMessage:
-        'Целевое приложение (com.google.android.youtube) не установлено или недоступно. Блокировка снята.',
-      toastMessage: 'Ошибка запуска. Блокировка снята.',
+      errorMessage: 'Не удалось открыть приложение.',
+      toastMessage: 'Не удалось открыть приложение.',
     }));
     appendLog(
       'E',
       'TargetLauncher',
-      'Пакет com.google.android.youtube недоступен — оверлей автоматически снят.',
+      'Целевое приложение недоступно — оверлей автоматически снят.',
     );
   };
 
@@ -316,7 +270,7 @@ export default function App() {
             }}
             className="font-display text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
           >
-            Режим лекции
+            Проверка
           </a>
 
           {/* Zone 2: Primary Navigation Links */}
@@ -429,18 +383,8 @@ export default function App() {
                   state={simState}
                   phoneDark={isDark}
                   landscape={landscape}
-                  onSelectDuration={onSelectDuration}
-                  onKeywordChange={onKeywordChange}
                   onPrimaryLaunch={onPrimaryLaunch}
-                  onStopSession={onStopSession}
                   onToggleService={onToggleService}
-                  onDismissError={() =>
-                    setSimState((prev) => ({
-                      ...prev,
-                      errorMessage: null,
-                      phase: prev.phase === 'ERROR' ? 'IDLE' : prev.phase,
-                    }))
-                  }
                   onReturnToMain={() =>
                     setSimState((prev) => ({
                       ...prev,
@@ -552,7 +496,7 @@ export default function App() {
                   <div className="bg-slate-950 text-slate-200 font-mono text-xs p-4 h-[340px] overflow-y-auto space-y-2">
                     {logs.length === 0 ? (
                       <div className="text-slate-500 py-8 text-center">
-                        Журнал Logcat пуст. Нажмите «Запустить режим лекции» на экране устройства.
+                        Журнал Logcat пуст. Нажмите «Начать проверку» на экране устройства.
                       </div>
                     ) : (
                       logs.map((entry) => (

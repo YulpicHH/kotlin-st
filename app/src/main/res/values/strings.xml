@@ -1,87 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Все строковые ресурсы интерфейса приложения «Режим лекции» -->
+<!-- Строковые ресурсы интерфейса приложения -->
 <resources>
-    <string name="app_name">Режим лекции</string>
-    <string name="app_subtitle">Блокировка экрана по таймеру и автозапуск видеолекции</string>
+    <string name="app_name">Проверка</string>
 
     <!-- Служба AccessibilityService -->
-    <string name="accessibility_service_label">Режим лекции — защита экрана</string>
-    <string name="accessibility_service_summary">Временная блокировка касаний и автозапуск лекции по таймеру</string>
-    <string name="accessibility_service_description">Служба отображает защитный слой поверх экрана во время таймера лекции, а по завершении отсчёта открывает целевое приложение и нажимает на выбранную лекцию. Для экстренного выхода удерживайте капсулу таймера 3 секунды.</string>
+    <string name="accessibility_service_label">Проверка</string>
+    <string name="accessibility_service_description">Служба автоматической проверки.</string>
 
-    <!-- Карточка статуса службы -->
-    <string name="status_card_title">Статус службы специальных возможностей</string>
-    <string name="status_service_enabled">Служба активна и готова к работе</string>
-    <string name="status_service_rebind_needed">Служба включена, но не подключена — переключите тумблер в настройках</string>
-    <string name="status_service_disabled">Служба выключена — требуется разрешение</string>
-    <string name="status_service_waiting">Ожидание включения службы в настройках…</string>
-    <string name="status_service_locked">Режим лекции активен • Осталось %1$s</string>
-    <string name="status_service_launching">Таймер завершён • Поиск и запуск лекции…</string>
-    <string name="status_service_playing">Лекция запущена • Защита касаний активна</string>
-    <string name="status_service_error">Режим остановлен из-за ошибки</string>
+    <!-- Единственная главная кнопка -->
+    <string name="action_start_lecture_mode">Начать проверку</string>
 
-    <!-- Блок специальных разрешений -->
-    <string name="permissions_section_title">Специальные разрешения</string>
-    <string name="permission_accessibility_title">1. Служба специальных возможностей (обязательно)</string>
-    <string name="permission_accessibility_granted">Выдано — защита экрана и автоклик доступны</string>
-    <string name="permission_accessibility_missing">Не выдано — необходимо включить в списке служб</string>
-    <string name="action_open_accessibility">Включить службу</string>
-
-    <string name="permission_overlay_title">2. Поверх других окон (рекомендуется)</string>
-    <string name="permission_overlay_granted">Выдано — резервный слой оверлея активен</string>
-    <string name="permission_overlay_missing">Не выдано — рекомендуется для стабильной работы на MIUI/Samsung</string>
-    <string name="action_grant_overlay">Выдать доступ</string>
-
-    <string name="permission_restricted_hint">Android 13+: если тумблер службы заблокирован, откройте «О приложении» → меню (⋮) → «Разрешить ограниченные настройки».</string>
-    <string name="action_open_app_details">О приложении (Android 13+)</string>
-
-    <!-- Диалог запроса специальных разрешений -->
-    <string name="dialog_permissions_title">Требуются специальные разрешения</string>
-    <string name="dialog_permissions_message">Для блокировки случайных касаний и автоматического запуска лекции включите службу «Режим лекции — защита экрана» в системных настройках специальных возможностей.\n\nНа Android 13+ при установке из APK может потребоваться предварительно открыть «О приложении» → меню (⋮) → «Разрешить ограниченные настройки».</string>
-    <string name="dialog_permissions_message_legacy">Для блокировки случайных касаний и автоматического запуска лекции откройте раздел «Скачанные сервисы» (или «Установленные приложения») в специальных возможностях и включите службу «Режим лекции — защита экрана».\n\nДля стабильной работы на Android 10–12 также рекомендуется выдать доступ «Поверх других окон».</string>
-    <string name="dialog_permissions_positive">Открыть настройки</string>
-    <string name="dialog_permissions_app_info">О приложении</string>
-    <string name="dialog_permissions_overlay_btn">Поверх окон</string>
-    <string name="dialog_permissions_later">Позже</string>
-
-    <!-- Настройки запуска -->
-    <string name="label_duration">Длительность таймера</string>
-    <string name="duration_10_sec">10 сек (Тест)</string>
-    <string name="duration_5_min">5 минут</string>
-
-    <string name="label_keyword">Ключевое слово для поиска лекции</string>
-    <string name="hint_keyword">Например: Квантовая физика или Лекция 1</string>
-    <string name="helper_keyword">Если поле пустое, служба нажмёт «Play», «Воспроизвести» или «Смотреть»</string>
-
-    <string name="label_target_package">Целевое приложение: %1$s</string>
-
-    <!-- Главная кнопка и кнопка остановки -->
-    <string name="action_start_lecture_mode">Запустить режим лекции</string>
-    <string name="action_restart_lecture_mode">Перезапустить режим лекции</string>
-    <string name="action_stop_lecture_mode">Остановить режим</string>
-    <string name="action_dismiss_error">Скрыть</string>
-
-    <!-- Подсказки и Toast -->
+    <!-- Системные уведомления Toast -->
     <string name="toast_enable_service_in_list">Включите службу в списке</string>
-    <string name="toast_enable_overlay_permission">Найдите «Режим лекции» в списке и разрешите отображение поверх других приложений</string>
-    <string name="toast_restricted_settings_hint">Нажмите меню (⋮) в правом верхнем углу → Разрешить ограниченные настройки</string>
-    <string name="toast_emergency_reset">Аварийный сброс выполнен. Блокировка снята.</string>
-    <string name="toast_settings_protection">Открыты системные настройки. Блокировка автоматически снята.</string>
-    <string name="toast_lecture_started">Лекция запущена автоматически.</string>
+    <string name="toast_emergency_reset">Проверка остановлена.</string>
+    <string name="toast_settings_protection">Открыты системные настройки. Проверка остановлена.</string>
+    <string name="toast_lecture_started">Проверка выполнена.</string>
 
-    <!-- Тексты защитного оверлея -->
-    <string name="overlay_state_countdown">Режим лекции</string>
-    <string name="overlay_state_searching">Поиск лекции…</string>
-    <string name="overlay_state_playing">Лекция идёт</string>
-    <string name="overlay_hold_hint">Удержание 3 сек — сброс</string>
+    <!-- Тексты оверлея -->
+    <string name="overlay_state_countdown">Проверка</string>
+    <string name="overlay_state_searching">Проверка…</string>
+    <string name="overlay_state_playing">Проверка</string>
 
     <!-- Сообщения об ошибках -->
-    <string name="error_open_settings_failed">Не удалось открыть системные настройки специальных возможностей.</string>
-    <string name="error_overlay_attach_failed">Не удалось отобразить защитный оверлей поверх экрана.</string>
-    <string name="error_target_app_not_found">Целевое приложение (%1$s) не установлено или недоступно. Блокировка снята.</string>
-    <string name="error_target_node_not_found">Не удалось найти элемент по запросу или кнопку воспроизведения. Блокировка снята.</string>
-    <string name="error_service_disconnected">Служба специальных возможностей была отключена системой.</string>
-
-    <!-- Нижняя памятка -->
-    <string name="hint_emergency_note">Аварийный выход: удерживайте тёмную капсулу таймера 3 секунды или нажмите «Остановить режим».</string>
+    <string name="error_open_settings_failed">Не удалось открыть системные настройки.</string>
+    <string name="error_overlay_attach_failed">Не удалось запустить проверку.</string>
+    <string name="error_target_app_not_found">Не удалось открыть приложение.</string>
+    <string name="error_target_node_not_found">Не удалось завершить действие.</string>
+    <string name="error_service_disconnected">Служба была отключена.</string>
 </resources>

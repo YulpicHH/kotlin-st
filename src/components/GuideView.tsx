@@ -130,7 +130,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ onOpenWorkflowCode }) => {
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
             При ручной установке APK на Android 13–15 система может заблокировать тумблер
             AccessibilityService. Откройте{' '}
-            <strong>Настройки → Приложения → Режим лекции → Меню (⋮) → Разрешить ограниченные настройки</strong>,
+            <strong>Настройки → Приложения → Проверка → Меню (⋮) → Разрешить ограниченные настройки</strong>,
             затем включите службу.
           </p>
         </div>

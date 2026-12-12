@@ -253,7 +253,7 @@ class LectureAccessibilityService : AccessibilityService() {
         when (val result = targetAppLauncher.launch(activeTargetPackage)) {
             is TargetAppLauncher.LaunchResult.Failure -> {
                 handleFatalError(
-                    getString(R.string.error_target_app_not_found, activeTargetPackage)
+                    getString(R.string.error_target_app_not_found)
                 )
             }
 
