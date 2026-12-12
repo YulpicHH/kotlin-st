@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Полноэкранный защитный оверлей TYPE_ACCESSIBILITY_OVERLAY:
+    - Корневой FrameLayout перехватывает все касания по экрану (clickable=true, focusable=false);
+    - Фон bg_lock_border рисует тонкую цветную рамку 3dp по краям экрана;
+    - Сверху по центру расположена компактная тёмная капсула таймера с поддержкой
+      скрытого аварийного сброса при удержании 3 секунды.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/overlayRootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_lock_border"
+    android:clickable="true"
+    android:focusable="false"
+    android:importantForAccessibility="no">
+
+    <!-- Компактная тёмная капсула таймера в верхней части экрана -->
+    <LinearLayout
+        android:id="@+id/overlayTimerCapsule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="42dp"
+        android:background="@drawable/bg_timer_capsule"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ivOverlayTimerIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_timer" />
+
+            <TextView
+                android:id="@+id/tvOverlayStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/overlay_state_countdown"
+                android:textColor="@color/overlay_capsule_subtext"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvOverlayCountdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="monospace"
+                android:textColor="@color/overlay_capsule_text"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="00:10" />
+        </LinearLayout>
+
+        <!-- Скрытый индикатор прогресса 3-секундного аварийного удержания -->
+        <ProgressBar
+            android:id="@+id/pbEmergencyHold"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_marginTop="5dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/overlay_hold_progress"
+            android:visibility="gone"
+            tools:progress="65"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+</FrameLayout>

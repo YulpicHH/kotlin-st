@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Палитра Material Design 3 для тёмной темы -->
+<resources>
+    <color name="md_theme_primary">#60A5FA</color>
+    <color name="md_theme_onPrimary">#0F172A</color>
+    <color name="md_theme_primaryContainer">#1E3A8A</color>
+    <color name="md_theme_onPrimaryContainer">#DBEAFE</color>
+
+    <color name="md_theme_secondary">#94A3B8</color>
+    <color name="md_theme_onSecondary">#0F172A</color>
+    <color name="md_theme_secondaryContainer">#1E293B</color>
+    <color name="md_theme_onSecondaryContainer">#E2E8F0</color>
+
+    <color name="md_theme_surface">#0B1120</color>
+    <color name="md_theme_onSurface">#F1F5F9</color>
+    <color name="md_theme_surfaceContainer">#111827</color>
+    <color name="md_theme_surfaceContainerHigh">#1E293B</color>
+    <color name="md_theme_onSurfaceVariant">#94A3B8</color>
+    <color name="md_theme_outline">#334155</color>
+    <color name="md_theme_outlineVariant">#1E293B</color>
+
+    <color name="md_theme_error">#F87171</color>
+    <color name="md_theme_onError">#450A0A</color>
+    <color name="md_theme_errorContainer">#7F1D1D</color>
+    <color name="md_theme_onErrorContainer">#FEE2E2</color>
+
+    <!-- Семантические цвета статуса и оверлея в тёмной теме -->
+    <color name="status_active">#4ADE80</color>
+    <color name="status_active_container">#14532D</color>
+    <color name="status_warning">#FBBF24</color>
+    <color name="status_warning_container">#78350F</color>
+    <color name="status_inactive">#94A3B8</color>
+    <color name="status_inactive_container">#1E293B</color>
+
+    <color name="overlay_border_color">#3B82F6</color>
+    <color name="overlay_capsule_bg">#F0090E1A</color>
+    <color name="overlay_capsule_stroke">#40FFFFFF</color>
+    <color name="overlay_capsule_text">#F8FAFC</color>
+    <color name="overlay_capsule_subtext">#94A3B8</color>
+    <color name="overlay_hold_progress">#38BDF8</color>
+</resources>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Все строковые ресурсы интерфейса приложения «Режим лекции» -->
+<resources>
+    <string name="app_name">Режим лекции</string>
+    <string name="app_subtitle">Блокировка экрана по таймеру и автозапуск видеолекции</string>
+
+    <!-- Служба AccessibilityService -->
+    <string name="accessibility_service_label">Режим лекции — защита экрана</string>
+    <string name="accessibility_service_summary">Временная блокировка касаний и автозапуск лекции по таймеру</string>
+    <string name="accessibility_service_description">Служба отображает защитный слой поверх экрана во время таймера лекции, а по завершении отсчёта открывает целевое приложение и нажимает на выбранную лекцию. Для экстренного выхода удерживайте капсулу таймера 3 секунды.</string>
+
+    <!-- Карточка статуса службы -->
+    <string name="status_card_title">Статус службы специальных возможностей</string>
+    <string name="status_service_enabled">Служба активна и готова к работе</string>
+    <string name="status_service_disabled">Служба выключена</string>
+    <string name="status_service_waiting">Ожидание включения службы в настройках…</string>
+    <string name="status_service_locked">Режим лекции активен • Осталось %1$s</string>
+    <string name="status_service_launching">Таймер завершён • Поиск и запуск лекции…</string>
+    <string name="status_service_playing">Лекция запущена • Защита касаний активна</string>
+    <string name="status_service_error">Режим остановлен из-за ошибки</string>
+
+    <string name="status_badge_enabled">Включена</string>
+    <string name="status_badge_disabled">Выключена</string>
+    <string name="status_badge_active">Активна</string>
+    <string name="status_badge_waiting">Ожидание</string>
+    <string name="status_badge_error">Ошибка</string>
+
+    <!-- Настройки запуска -->
+    <string name="label_duration">Длительность таймера</string>
+    <string name="duration_10_sec">10 сек (Тест)</string>
+    <string name="duration_5_min">5 минут</string>
+
+    <string name="label_keyword">Ключевое слово для поиска лекции</string>
+    <string name="hint_keyword">Например: Квантовая физика или Лекция 1</string>
+    <string name="helper_keyword">Если поле пустое, служба нажмёт «Play», «Воспроизвести» или «Смотреть»</string>
+
+    <string name="label_target_package">Целевое приложение: %1$s</string>
+
+    <!-- Главная кнопка и кнопка остановки -->
+    <string name="action_start_lecture_mode">Запустить режим лекции</string>
+    <string name="action_restart_lecture_mode">Перезапустить режим лекции</string>
+    <string name="action_stop_lecture_mode">Остановить режим</string>
+    <string name="action_dismiss_error">Скрыть</string>
+
+    <!-- Подсказки и Toast -->
+    <string name="toast_enable_service_in_list">Включите службу в списке</string>
+    <string name="toast_emergency_reset">Аварийный сброс выполнен. Блокировка снята.</string>
+    <string name="toast_settings_protection">Открыты системные настройки. Блокировка автоматически снята.</string>
+    <string name="toast_lecture_started">Лекция запущена автоматически.</string>
+
+    <!-- Тексты защитного оверлея -->
+    <string name="overlay_state_countdown">Режим лекции</string>
+    <string name="overlay_state_searching">Поиск лекции…</string>
+    <string name="overlay_state_playing">Лекция идёт</string>
+    <string name="overlay_hold_hint">Удержание 3 сек — сброс</string>
+
+    <!-- Сообщения об ошибках -->
+    <string name="error_open_settings_failed">Не удалось открыть системные настройки специальных возможностей.</string>
+    <string name="error_overlay_attach_failed">Не удалось отобразить защитный оверлей поверх экрана.</string>
+    <string name="error_target_app_not_found">Целевое приложение (%1$s) не установлено или недоступно. Блокировка снята.</string>
+    <string name="error_target_node_not_found">Не удалось найти элемент по запросу или кнопку воспроизведения. Блокировка снята.</string>
+    <string name="error_service_disconnected">Служба специальных возможностей была отключена системой.</string>
+
+    <!-- Нижняя памятка -->
+    <string name="hint_emergency_note">Аварийный выход: удерживайте тёмную капсулу таймера 3 секунды или нажмите «Остановить режим».</string>
+</resources>

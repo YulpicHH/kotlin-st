@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Палитра Material Design 3 для светлой темы -->
+<resources>
+    <color name="md_theme_primary">#1D4ED8</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#DBEAFE</color>
+    <color name="md_theme_onPrimaryContainer">#1E3A8A</color>
+
+    <color name="md_theme_secondary">#475569</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#E2E8F0</color>
+    <color name="md_theme_onSecondaryContainer">#1E293B</color>
+
+    <color name="md_theme_surface">#F8FAFC</color>
+    <color name="md_theme_onSurface">#0F172A</color>
+    <color name="md_theme_surfaceContainer">#FFFFFF</color>
+    <color name="md_theme_surfaceContainerHigh">#F1F5F9</color>
+    <color name="md_theme_onSurfaceVariant">#475569</color>
+    <color name="md_theme_outline">#CBD5E1</color>
+    <color name="md_theme_outlineVariant">#E2E8F0</color>
+
+    <color name="md_theme_error">#DC2626</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+    <color name="md_theme_errorContainer">#FEE2E2</color>
+    <color name="md_theme_onErrorContainer">#7F1D1D</color>
+
+    <!-- Семантические цвета статуса и оверлея -->
+    <color name="status_active">#16A34A</color>
+    <color name="status_active_container">#DCFCE7</color>
+    <color name="status_warning">#D97706</color>
+    <color name="status_warning_container">#FEF3C7</color>
+    <color name="status_inactive">#64748B</color>
+    <color name="status_inactive_container">#F1F5F9</color>
+
+    <!-- Цвета защитного оверлея -->
+    <color name="overlay_border_color">#2563EB</color>
+    <color name="overlay_capsule_bg">#EB0F172A</color>
+    <color name="overlay_capsule_stroke">#33FFFFFF</color>
+    <color name="overlay_capsule_text">#F8FAFC</color>
+    <color name="overlay_capsule_subtext">#94A3B8</color>
+    <color name="overlay_hold_progress">#38BDF8</color>
+
+    <color name="ic_launcher_background">#1D4ED8</color>
+</resources>

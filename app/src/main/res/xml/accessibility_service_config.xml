@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Конфигурация AccessibilityService:
+    - canRetrieveWindowContent="true" — доступ к rootInActiveWindow для поиска элемента лекции;
+    - typeWindowStateChanged | typeWindowContentChanged — отслеживание смены окна и загрузки контента;
+    - flagRetrieveInteractiveWindows | flagReportViewIds — надёжный поиск кликабельных узлов.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="150"
+    android:settingsActivity="com.lecturemode.app.ui.MainActivity"
+    android:summary="@string/accessibility_service_summary" />

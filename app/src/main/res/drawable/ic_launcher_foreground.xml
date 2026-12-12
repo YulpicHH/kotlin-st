@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Передний слой адаптивной иконки запуска приложения -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28L32,37v15.4c0,13.6 9.3,26.2 22,29.6 12.7,-3.4 22,-16 22,-29.6V37L54,28zm-4,36V44l16,10 -16,10z" />
+</vector>
