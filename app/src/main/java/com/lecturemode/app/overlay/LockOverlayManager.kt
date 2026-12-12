@@ -457,7 +457,8 @@ class LockOverlayManager(
             }
         }
 
-        override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+            if (ev == null) return true
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     capsuleView.getGlobalVisibleRect(capsuleHitRect)
@@ -500,12 +501,12 @@ class LockOverlayManager(
             return true
         }
 
-        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-            LectureLogger.d(COMPONENT, "Заблокирована клавиша на оверлее: keyCode=${event.keyCode}")
+        override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+            LectureLogger.d(COMPONENT, "Заблокирована клавиша на оверлее: keyCode=${event?.keyCode}")
             return true
         }
 
-        override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {
+        override fun dispatchKeyEventPreIme(event: KeyEvent?): Boolean {
             return true
         }
     }

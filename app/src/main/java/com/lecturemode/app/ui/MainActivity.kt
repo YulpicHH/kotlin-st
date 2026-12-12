@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.LinearLayout
@@ -115,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (isLocalScreenLocked) {
             // Полностью блокируем клавиши (Back / Menu / Recents и т.д.)
             return true
@@ -175,7 +176,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyActivityImmersiveMode(immersive: Boolean) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Api30ActivityImmersiveHelper.setImmersive(window.insetsController, immersive)
+                Api30ActivityImmersiveHelper.setImmersive(window, immersive)
             } else {
                 window.decorView.systemUiVisibility = if (immersive) {
                     (
@@ -248,8 +249,8 @@ class MainActivity : AppCompatActivity() {
 
     @RequiresApi(Build.VERSION_CODES.R)
     private object Api30ActivityImmersiveHelper {
-        fun setImmersive(controller: WindowInsetsController?, immersive: Boolean) {
-            if (controller == null) return
+        fun setImmersive(window: Window, immersive: Boolean) {
+            val controller = window.insetsController ?: return
             if (immersive) {
                 controller.systemBarsBehavior =
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
