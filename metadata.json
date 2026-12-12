@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Режим лекции — Android AccessibilityService",
+  "description": "Нативный Android-проект на Kotlin (XML View + Material Design 3 + AccessibilityService) с интерактивным симулятором, Logcat и готовым GitHub Actions workflow для сборки APK.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

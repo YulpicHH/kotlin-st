@@ -64,7 +64,17 @@ app/src/main/java/com/lecturemode/app/
 - **JDK**: 17
 - **Система сборки**: Gradle Kotlin DSL (`./gradlew`)
 
-### Сборка Debug APK
+### Сборка Debug APK через GitHub Actions (автоматически)
+
+В репозиторий включён готовый workflow `.github/workflows/android-build.yml`, который автоматически запускается при каждом `push` / `pull_request` в ветки `main`/`master` и вручную через **Actions → Android Debug APK Build → Run workflow**:
+
+1. Устанавливает JDK 17 и Gradle 8.11.1 (работает без локальной настройки `gradlew`).
+2. Проверяет лицензии Android SDK (API 35, Build Tools 35.0.0).
+3. Выполняет модульные тесты `gradle testDebugUnitTest`.
+4. Собирает debug APK командой `gradle assembleDebug`.
+5. Публикует готовый APK как артефакт **`lecture-mode-debug-apk`** в разделе **Actions → последний запуск → Artifacts**.
+
+### Локальная сборка Debug APK
 
 ```bash
 ./gradlew assembleDebug

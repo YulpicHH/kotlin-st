@@ -170,18 +170,25 @@ class LockOverlayManager(
     }
 
     /**
-     * Безопасно снимает защитный оверлей и освобождает все ссылки и таймеры удержания.
+     * Безопасно снимает защитный оверлей на главном потоке и освобождает все ссылки и таймеры удержания.
      */
     fun dismiss() {
-        cancelEmergencyHold()
-        val view = overlayView ?: return
-        try {
-            windowManager.removeViewImmediate(view)
-            LectureLogger.i(COMPONENT, "Защитный оверлей снят.")
-        } catch (e: Exception) {
-            LectureLogger.w(COMPONENT, "Ошибка при снятии оверлея (возможно, уже удалён): ${e.message}")
-        } finally {
-            cleanupViewReferences()
+        val action = Runnable {
+            cancelEmergencyHold()
+            val view = overlayView ?: return@Runnable
+            try {
+                windowManager.removeViewImmediate(view)
+                LectureLogger.i(COMPONENT, "Защитный оверлей снят.")
+            } catch (e: Exception) {
+                LectureLogger.w(COMPONENT, "Ошибка при снятии оверлея (возможно, уже удалён): ${e.message}")
+            } finally {
+                cleanupViewReferences()
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action.run()
+        } else {
+            mainHandler.post(action)
         }
     }
 

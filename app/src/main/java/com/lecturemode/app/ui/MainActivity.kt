@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity() {
         val currentText = binding.etKeyword.text?.toString().orEmpty()
         if (currentText != state.keyword) {
             binding.etKeyword.setText(state.keyword)
-            binding.etKeyword.setSelection(state.keyword.length)
+            binding.etKeyword.setSelection(binding.etKeyword.text?.length ?: 0)
         }
 
         isProgrammaticUiUpdate = false

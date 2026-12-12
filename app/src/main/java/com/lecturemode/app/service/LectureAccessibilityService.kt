@@ -55,6 +55,9 @@ class LectureAccessibilityService : AccessibilityService() {
     /** Время запуска текущей блокировки для защиты от ложного срабатывания при выходе из настроек */
     private var lockActivatedAtMs: Long = 0L
 
+    /** Время последней событийной попытки поиска узла (защита от перегрузки главного потока) */
+    private var lastEventSearchAtMs: Long = 0L
+
     /** Параметры активной сессии для событийного поиска */
     private var activeKeyword: String = ""
     private var activeTargetPackage: String = ""
@@ -101,8 +104,8 @@ class LectureAccessibilityService : AccessibilityService() {
      * Обработка событий окна Android:
      * 1. Никогда не блокируем системные настройки (если пользователь открыл Settings во время
      *    активной блокировки, оверлей автоматически снимается);
-     * 2. Во время фазы AUTO_LAUNCHING используем события смены контента для более быстрого
-     *    обнаружения нужного элемента без лишнего ожидания.
+     * 2. Во время фазы AUTO_LAUNCHING используем события смены контента с троттлингом (350 мс)
+     *    для более быстрого обнаружения нужного элемента без нагрузки на главный поток.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
@@ -125,11 +128,15 @@ class LectureAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Если идёт фаза поиска лекции и пришло событие от целевого приложения — пробуем найти узел сразу
+        // Если идёт фаза поиска лекции и пришло событие от целевого приложения — пробуем найти узел
+        // не чаще одного раза в 350 мс, чтобы не нагружать UI-поток при быстрой перерисовке YouTube
+        val now = System.currentTimeMillis()
         if (LectureStateRepository.uiState.value.phase == LecturePhase.AUTO_LAUNCHING &&
             packageName == activeTargetPackage &&
-            autoSearchJob?.isActive == true
+            autoSearchJob?.isActive == true &&
+            now - lastEventSearchAtMs >= EVENT_SEARCH_THROTTLE_MS
         ) {
+            lastEventSearchAtMs = now
             tryClickLectureNodeOnce()
         }
     }
@@ -393,6 +400,9 @@ class LectureAccessibilityService : AccessibilityService() {
 
         /** Интервал между ограниченными попытками поиска элемента в интерфейсе */
         private const val SEARCH_RETRY_DELAY_MS = 850L
+
+        /** Минимальный интервал между событийными проходами поиска (защита UI-потока) */
+        private const val EVENT_SEARCH_THROTTLE_MS = 350L
 
         /** Максимальное число попыток поиска (исключает бесконечный цикл) */
         private const val MAX_SEARCH_ATTEMPTS = 10
