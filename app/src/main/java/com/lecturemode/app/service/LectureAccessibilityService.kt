@@ -1,11 +1,14 @@
 package com.lecturemode.app.service
 
 import android.accessibilityservice.AccessibilityService
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import com.lecturemode.app.R
 import com.lecturemode.app.automation.LectureNodeFinder
@@ -29,14 +32,15 @@ import kotlinx.coroutines.launch
 /**
  * Основная служба специальных возможностей (AccessibilityService) приложения «Режим лекции».
  *
- * Отвечает за:
+ * Полная совместимость с Android 10 / Android 11 / Android 12–15 (API 29–35):
  * 1. Автоматический запуск оверлея и таймера сразу после включения пользователем в настройках
  *    (если был установлен флаг отложенного автозапуска);
  * 2. Показ и управление полноэкранным защитным оверлеем [LockOverlayManager];
  * 3. Обратный отсчёт через [LectureTimerController];
  * 4. Запуск целевого приложения [TargetAppLauncher] без снятия защиты от нажатий
- *    и ограниченный по числу попыток поиск/нажатие лекции через [LectureNodeFinder];
- * 5. Гарантию безопасности: автоматическое снятие блокировки при любой ошибке или
+ *    и ограниченный по числу попыток поиск/нажатие лекции через [LectureNodeFinder]
+ *    с поддержкой многооконного дерева [getWindows] (критично для Android 10/11 при активном оверлее);
+ * 5. Гарантия безопасности: автоматическое снятие блокировки при любой ошибке или
  *    переходе пользователя в системные настройки Android.
  */
 class LectureAccessibilityService : AccessibilityService() {
@@ -89,7 +93,8 @@ class LectureAccessibilityService : AccessibilityService() {
             val currentState = LectureStateRepository.uiState.value
             LectureStateRepository.setPendingAutoStart(false)
 
-            // Возвращаем пользователя из экрана настроек в MainActivity, чтобы не блокировать экран настроек
+            // Сначала аккуратно возвращаем пользователя из экрана настроек в MainActivity
+            // (на Android 11 с ограничениями фонового запуска используем резервный возврат)
             bringMainActivityToFront()
 
             startSession(
@@ -259,7 +264,7 @@ class LectureAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Запускает строго ограниченный цикл поиска целевого элемента в [rootInActiveWindow].
+     * Запускает строго ограниченный цикл поиска целевого элемента в окнах интерфейса.
      * Максимум [MAX_SEARCH_ATTEMPTS] попыток с интервалом [SEARCH_RETRY_DELAY_MS] мс —
      * бесконечные циклы полностью исключены.
      */
@@ -293,12 +298,48 @@ class LectureAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Выполняет единичную безопасную попытку найти и нажать элемент в текущем окне.
+     * Возвращает корневой узел целевого приложения.
+     * На Android 10 и Android 11 (API 29–30) при активном TYPE_ACCESSIBILITY_OVERLAY
+     * стандартный [rootInActiveWindow] часто возвращает сам оверлей или null, поэтому
+     * дополнительно просматриваем список всех интерактивных окон [windows] и находим
+     * окно типа [AccessibilityWindowInfo.TYPE_APPLICATION] для [activeTargetPackage].
+     */
+    private fun resolveTargetWindowRoot(): AccessibilityNodeInfo? {
+        val activeRoot = rootInActiveWindow
+        val activePkg = activeRoot?.packageName?.toString().orEmpty()
+        if (activeRoot != null && (activeTargetPackage.isBlank() || activePkg == activeTargetPackage)) {
+            return activeRoot
+        }
+
+        // Резервный поиск по всем окнам (критично для Android 10/11 поверх TYPE_ACCESSIBILITY_OVERLAY)
+        try {
+            val allWindows = windows.orEmpty()
+            for (window in allWindows) {
+                if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                val windowRoot = window.root ?: continue
+                val pkg = windowRoot.packageName?.toString().orEmpty()
+                if (pkg == activeTargetPackage) {
+                    LectureLogger.d(
+                        COMPONENT,
+                        "Целевое окно '$pkg' найдено через getWindows() (rootInActiveWindow='$activePkg')."
+                    )
+                    return windowRoot
+                }
+            }
+        } catch (e: Exception) {
+            LectureLogger.w(COMPONENT, "Не удалось получить список окон getWindows(): ${e.message}")
+        }
+
+        return activeRoot
+    }
+
+    /**
+     * Выполняет единичную безопасную попытку найти и нажать элемент в целевом окне.
      * Возвращает true, если клик выполнен успешно.
      */
     private fun tryClickLectureNodeOnce(): Boolean {
         return try {
-            val root = rootInActiveWindow
+            val root = resolveTargetWindowRoot()
             when (val result = nodeFinder.findAndClick(root, activeKeyword, activeTargetPackage)) {
                 is LectureNodeFinder.SearchResult.Clicked -> {
                     autoSearchJob?.cancel()
@@ -371,18 +412,34 @@ class LectureAccessibilityService : AccessibilityService() {
         }
     }
 
+    /**
+     * Возвращает пользователя из системных настроек в MainActivity.
+     * На Android 11 (API 30) с ограничениями фонового запуска дополнительно пробует PendingIntent,
+     * а при отказе закрывает экран настроек глобальным действием GLOBAL_ACTION_BACK.
+     */
     private fun bringMainActivityToFront() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            )
+        }
         try {
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                )
-            }
             startActivity(intent)
         } catch (e: Exception) {
-            LectureLogger.w(COMPONENT, "Не удалось вернуть MainActivity на передний план: ${e.message}")
+            LectureLogger.w(COMPONENT, "startActivity(MainActivity) отклонена (${e.message}), пробуем PendingIntent.")
+            try {
+                PendingIntent.getActivity(
+                    this,
+                    RETURN_MAIN_REQUEST_CODE,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                ).send()
+            } catch (pendingError: Exception) {
+                LectureLogger.w(COMPONENT, "PendingIntent возврата не сработал: ${pendingError.message}")
+                performGlobalAction(GLOBAL_ACTION_BACK)
+            }
         }
     }
 
@@ -394,6 +451,7 @@ class LectureAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val COMPONENT = "AccessibilityService"
+        private const val RETURN_MAIN_REQUEST_CODE = 1043
 
         /** Начальная задержка после отправки Intent запуска целевого приложения */
         private const val INITIAL_APP_LOAD_DELAY_MS = 1_400L
@@ -408,14 +466,17 @@ class LectureAccessibilityService : AccessibilityService() {
         private const val MAX_SEARCH_ATTEMPTS = 10
 
         /** Задержка после автозапуска из настроек, чтобы системный экран настроек успел закрыться */
-        private const val SETTINGS_EXIT_GRACE_MS = 2_000L
+        private const val SETTINGS_EXIT_GRACE_MS = 2_500L
 
         /** Пакеты системных настроек, которые приложение никогда не должно блокировать */
         private val SYSTEM_SETTINGS_PACKAGES = setOf(
             "com.android.settings",
             "com.samsung.android.settings",
             "com.miui.securitycenter",
-            "com.coloros.safecenter"
+            "com.coloros.safecenter",
+            "com.oplus.safecenter",
+            "com.huawei.systemmanager",
+            "com.vivo.permissionmanager"
         )
     }
 }

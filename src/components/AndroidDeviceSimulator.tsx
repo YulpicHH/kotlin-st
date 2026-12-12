@@ -169,7 +169,7 @@ export const AndroidDeviceSimulator: React.FC<AndroidDeviceSimulatorProps> = ({
         >
           <span>12:05</span>
           <div className="h-3.5 w-16 rounded-full bg-slate-900/90" aria-hidden="true" />
-          <span>API 35 · 5G</span>
+          <span>API 29–35 · 5G</span>
         </div>
 
         {/* Main Screen Container */}

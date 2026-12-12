@@ -107,11 +107,25 @@ export const GuideView: React.FC<GuideViewProps> = ({ onOpenWorkflowCode }) => {
       </section>
 
       {/* Known Limitations & Safety */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-            <ShieldAlert className="w-4 h-4 text-amber-600" />
-            <span>Android 13+ Restricted Settings</span>
+            <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>Android 10–12 (включая Android 11)</span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            Ограниченные настройки не требуются: сразу включите службу в разделе{' '}
+            <strong>«Скачанные сервисы»</strong>. Поддерживаются многооконный поиск{' '}
+            <code className="font-mono">windows</code>, обход BAL через{' '}
+            <code className="font-mono">PendingIntent</code> и резервный слой{' '}
+            <code className="font-mono">TYPE_APPLICATION_OVERLAY</code>.
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Android 13–15 Restricted Settings</span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
             При ручной установке APK на Android 13–15 система может заблокировать тумблер
@@ -123,7 +137,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ onOpenWorkflowCode }) => {
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Гарантии безопасности блокировки</span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">

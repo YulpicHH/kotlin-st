@@ -17,6 +17,9 @@ class MainViewModel : ViewModel() {
     /** Реактивный поток состояния экрана, привязанный к единому репозиторию */
     val uiState: StateFlow<LectureUiState> = LectureStateRepository.uiState
 
+    /** Флаг, предотвращающий повторный показ стартового диалога разрешений при повороте экрана */
+    var hasShownPermissionPrompt: Boolean = false
+
     /**
      * Результат нажатия пользователем на главную акцентную кнопку «Запустить режим лекции».
      */

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Главный экран MainActivity (классический XML Layout + Material Design 3).
-    Поддерживает вертикальную и горизонтальную ориентацию благодаря NestedScrollView.
+    Используются явные цветовые ресурсы @color/md_theme_* (автопереключение день/ночь)
+    и fitsSystemWindows="true" для стабильной работы на Android 10–15 без InflateException.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -9,8 +10,9 @@
     android:id="@+id/rootScrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
+    android:background="@color/md_theme_surface"
     android:fillViewport="true"
+    android:fitsSystemWindows="true"
     tools:context=".ui.MainActivity">
 
     <LinearLayout
@@ -18,7 +20,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="28dp"
+        android:paddingTop="24dp"
         android:paddingBottom="28dp">
 
         <!-- Заголовок приложения -->
@@ -27,8 +29,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/app_name"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="@color/md_theme_onSurface"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
@@ -37,8 +39,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/app_subtitle"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:textSize="14sp" />
 
         <!-- 1. Карточка статуса AccessibilityService -->
         <com.google.android.material.card.MaterialCardView
@@ -46,10 +48,10 @@
             style="@style/Widget.Material3.CardView.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
+            android:layout_marginTop="20dp"
+            app:cardBackgroundColor="@color/md_theme_surfaceContainer"
             app:cardCornerRadius="20dp"
-            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeColor="@color/md_theme_outlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -88,8 +90,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/status_card_title"
-                        android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvServiceStatusText"
@@ -97,8 +99,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:text="@string/status_service_disabled"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textColor="?attr/colorOnSurface"
+                        android:textColor="@color/md_theme_onSurface"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -106,11 +108,174 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:textSize="12sp"
                         tools:text="Целевое приложение: com.google.android.youtube" />
                 </LinearLayout>
 
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Блок специальных разрешений (Accessibility + Поверх других окон + Android 13+) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPermissions"
+            style="@style/Widget.Material3.CardView.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/md_theme_surfaceContainer"
+            app:cardCornerRadius="18dp"
+            app:strokeColor="@color/md_theme_outlineVariant"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/permissions_section_title"
+                    android:textColor="@color/md_theme_onSurface"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- Разрешение 1: AccessibilityService -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/permission_accessibility_title"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvAccessibilityPermStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/permission_accessibility_missing"
+                            android:textColor="@color/md_theme_onSurfaceVariant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenAccessibilitySettings"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/action_open_accessibility"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Разделитель -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="12dp"
+                    android:background="@color/md_theme_outlineVariant" />
+
+                <!-- Разрешение 2: Поверх других окон (SYSTEM_ALERT_WINDOW) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/permission_overlay_title"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOverlayPermStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/permission_overlay_missing"
+                            android:textColor="@color/md_theme_onSurfaceVariant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGrantOverlayPermission"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="8dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/action_grant_overlay"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Подсказка для Android 13+ (Restricted Settings) -->
+                <LinearLayout
+                    android:id="@+id/containerRestrictedSettingsHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@color/md_theme_outlineVariant" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/permission_restricted_hint"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnOpenAppDetails"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/action_open_app_details"
+                        android:textAllCaps="false"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -122,7 +287,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:visibility="gone"
-            app:cardBackgroundColor="?attr/colorErrorContainer"
+            app:cardBackgroundColor="@color/md_theme_errorContainer"
             app:cardCornerRadius="16dp"
             tools:visibility="visible">
 
@@ -136,8 +301,8 @@
                     android:id="@+id/tvErrorMessage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnErrorContainer"
+                    android:textColor="@color/md_theme_onErrorContainer"
+                    android:textSize="13sp"
                     tools:text="Целевое приложение не установлено. Блокировка снята." />
 
                 <com.google.android.material.button.MaterialButton
@@ -148,7 +313,7 @@
                     android:layout_gravity="end"
                     android:layout_marginTop="4dp"
                     android:text="@string/action_dismiss_error"
-                    android:textColor="?attr/colorOnErrorContainer" />
+                    android:textColor="@color/md_theme_onErrorContainer" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -157,23 +322,23 @@
             android:id="@+id/tvDurationLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:text="@string/label_duration"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="@color/md_theme_onSurface"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/toggleDurationGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            app:checkedButton="@id/btnDuration10Sec"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDuration10Sec"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_weight="1"
@@ -182,7 +347,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDuration5Min"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_weight="1"
@@ -196,7 +361,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:hint="@string/label_keyword"
             app:boxCornerRadiusBottomEnd="14dp"
             app:boxCornerRadiusBottomStart="14dp"
@@ -220,7 +385,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="24dp" />
+            android:minHeight="20dp" />
 
         <!-- 4. Главная акцентная кнопка «Запустить режим лекции» -->
         <com.google.android.material.button.MaterialButton
@@ -246,13 +411,13 @@
             android:layout_marginTop="12dp"
             android:text="@string/action_stop_lecture_mode"
             android:textAllCaps="false"
-            android:textColor="?attr/colorError"
+            android:textColor="@color/md_theme_error"
             android:visibility="gone"
             app:cornerRadius="14dp"
             app:icon="@drawable/ic_stop"
             app:iconGravity="textStart"
-            app:iconTint="?attr/colorError"
-            app:strokeColor="?attr/colorError"
+            app:iconTint="@color/md_theme_error"
+            app:strokeColor="@color/md_theme_error"
             tools:visibility="visible" />
 
         <!-- Памятка о скрытом аварийном сбросе -->
@@ -263,8 +428,8 @@
             android:layout_marginTop="16dp"
             android:gravity="center"
             android:text="@string/hint_emergency_note"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:textSize="12sp" />
 
     </LinearLayout>
 

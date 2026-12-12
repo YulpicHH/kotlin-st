@@ -2,6 +2,12 @@
 <!-- Манифест приложения «Режим лекции» -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Специальное разрешение «Поверх других окон» (резервный слой оверлея для OEM-прошивок) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Разрешение на уведомления для Android 13+ (API 33+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Разрешение на тактильный отклик при срабатывании скрытого аварийного сброса -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -14,6 +20,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
         </intent>
     </queries>
 
@@ -40,11 +50,13 @@
 
         <!--
             Служба специальных возможностей (AccessibilityService).
-            Управляет оверлеем TYPE_ACCESSIBILITY_OVERLAY, таймером и автозапуском лекции.
+            ВАЖНО: android:exported="true" обязательно на Android 12+ (API 31+), чтобы system_server
+            мог обнаруживать службу в списке специальных возможностей и подключаться к ней.
+            Безопасность обеспечивается системным разрешением BIND_ACCESSIBILITY_SERVICE.
         -->
         <service
             android:name=".service.LectureAccessibilityService"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/accessibility_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
